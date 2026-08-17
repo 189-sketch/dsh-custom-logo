@@ -1,0 +1,107 @@
+/* dsh-custom-logo: hide the DSH logo SVGs only when this plugin has
+ * injected a replacement [data-clogo-slot] next to them. The original
+ * SVGs render untouched in default mode and in the collapsed rail.
+ *
+ * CSS Module gotcha: class selectors (`.foo`) are hashed by lightningcss into
+ * `.foo_<hash>` and only match if the runtime applies the same hash. We avoid
+ * the trap by using only attribute selectors (`[data-clogo-...]`) — they
+ * are never hashed, so the selectors below match whatever attribute values
+ * the runtime actually writes into the DOM.
+ *
+ * ── Why the handle's offset parent is the row
+ *
+ * `[data-clogo-row]` is the brand button rendered by DSH. We mark it on
+ * first sight (see `ensureRowMarked` in client/index.ts) and use it as
+ * the offset parent for the settings handle. CSS gives it `position:
+ * relative` so `position: absolute` on the handle resolves to the row,
+ * not to some distant shell ancestor — coordinates computed in JS land
+ * the handle exactly at the right edge of the wordmark.
+ */
+
+[data-clogo-slot] ~ svg[viewBox="0 0 182 24"][aria-hidden="true"],
+[data-clogo-slot] ~ svg[viewBox="0 0 23.16 17.04"][aria-hidden="true"] {
+  display: none !important;
+}
+
+[data-clogo-slot] {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+[data-clogo-slot][data-align="left"]   { justify-content: flex-start; }
+[data-clogo-slot][data-align="center"] { justify-content: center; }
+[data-clogo-slot][data-align="right"]  { justify-content: flex-end; }
+
+[data-clogo-slot] > img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+[data-clogo-slot] > span {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  /* font-size set inline by paintAll from state.fontSize (px) */
+}
+
+/* ── Settings handle inside the wordmark button ──────────────────────────
+ *
+ * The handle is a singleton <span data-clogo-handle> child of the brand
+ * button. It is hidden by default and revealed by the row-hover selector
+ * below — both rules are descendant-correct because the handle IS a
+ * descendant of the row.
+ *
+ * Position (left/top) and visibility (pointer-events) are set inline by
+ * paint() / positionHandleOver() in client/index.ts. The CSS only owns
+ * the chrome that does not change between paints.
+ */
+
+[data-clogo-row] { position: relative; }
+
+[data-clogo-handle] {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(31, 41, 55, 0.92);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, background-color 120ms ease;
+  z-index: 10;
+  user-select: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  padding: 0;
+}
+
+/* Reveal on row hover, focus, and direct hover. The two rules below use
+ * the descendant relationship (handle is a child of the row) so they
+ * only work because we append the handle INTO the brand button — not
+ * the sidebar root. */
+[data-clogo-row]:hover [data-clogo-handle],
+[data-clogo-handle]:hover,
+[data-clogo-handle]:focus-visible,
+[data-clogo-handle]:focus {
+  opacity: 1;
+}
+
+[data-clogo-handle]:hover {
+  background: rgba(17, 24, 39, 1);
+}
+
+[data-clogo-handle]:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
